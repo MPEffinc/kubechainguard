@@ -2,6 +2,8 @@
 
 프로젝트 경로는 `/home/cclab/kubechainguard`다. 먼저 `docs/PROGRESS.md`, `docs/ENVIRONMENT_AUDIT.md`, `docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `docs/THREAT_MODEL.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/EXPERIMENT_MATRIX.md`를 읽고 현재 `git status`, remote와 전용 클러스터 상태를 재검증하라. 2026-11-26 Phase 0에서 `kubechainguard` 단일 노드 kind v1.32.2 클러스터를 만들었다. kubeconfig는 Git 제외된 `.runtime/kubeconfig`, 감사 로그는 root 소유 `.runtime/audit-logs/audit.log`다. 원본 로그 접근은 `docker exec kubechainguard-control-plane cat /var/log/kubernetes/kcg-audit/audit.log`를 이용하고 원문을 터미널에 출력하지 마라.
 
+GitHub 공식 저장소는 private 개인 저장소 `https://github.com/MPEffinc/kubechainguard`, 기본 브랜치는 `main`이다. CP0 구현 Commit은 `013d1bb5547645b7e826d480cd05c81f9197ade6`이며 원격 SHA가 일치했다. 이후 진행 기록은 `docs/PROGRESS.md`에서 갱신한다.
+
 ## 현재 준비 상태
 
 - Docker 28.3.2, kind 0.33.0, kubectl 1.32.13, Python 3.10.12, `uv 0.13.3`, FastAPI 0.115.12, web3.py 7.10.0, pytest 8.3.5.
