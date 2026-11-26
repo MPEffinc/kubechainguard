@@ -34,4 +34,13 @@
 
 ### 실수와 후속 조치
 
-Foundry 컨테이너에 `anvil --version`을 전달했을 때 이미지 entrypoint가 기본 Anvil 노드를 실행해, 공개된 개발용 기본 계정 키를 터미널에 출력했다. 프로젝트 Treasury/Attacker 키는 아직 생성하지 않았고 어떤 키도 Git에 추가하지 않았다. 해당 임시 컨테이너는 중지했다. Phase 1에서는 `--silent`를 적용하고 컨테이너 명령과 entrypoint를 먼저 확인해 키 출력이 없도록 한다.
+Foundry 컨테이너에 `anvil --version`을 전달했을 때 이미지 entrypoint가 기본 Anvil 노드를 실행해, 공개된 개발용 기본 계정 키를 터미널에 출력했다. 프로젝트 Treasury/Attacker 키는 당시 아직 생성하지 않았고 어떤 키도 Git에 추가하지 않았다. 해당 임시 컨테이너는 중지했다. Phase 1에서는 이미지의 실제 CLI를 확인하고 `--quiet --accounts 0`으로 실행했다.
+
+## CP1 추가 관찰 (2026-11-26 UTC)
+
+- Foundry 이미지 digest `sha256:043752653d5be351c71709091b3db97c4421c907eb40ea294195e7f532aadf46`, Forge `1.5.1-stable`. `anvil --help`에서 `--quiet`, `--accounts`, `--chain-id`, `--host`를 확인했다. 이 버전은 `--silent`가 없어 `--quiet` 사용. 전용 Anvil Pod 로그는 빈 상태로 검증했다.
+- `chain`의 Anvil Deployment와 내부 Service, `web` dApp, `wallet` Wallet API/PVC가 Ready. Secret은 wallet namespace에만 생성; 값은 출력하지 않았다.
+- 독립 생성 로컬 키 파일은 `.runtime`에 0600으로 저장했고 Git 제외 경로임을 확인할 것. Anvil 기본 키를 Treasury로 사용하지 않았다.
+- 첫 정상 출금에서는 승인/receipt/Transfer는 성공했지만 Wallet이 반환한 해시에 `0x` 접두사가 없어 dApp 거래 조회 검사가 실패했다. 해시 형식을 수정하고 전용 체인·승인 DB를 초기화해 재검증했다. 최종 결과는 `results/cp1-normal.json`과 `docs/PROGRESS.md`에 기록한다.
+- CP0 당시 sudo 비대화형 실행 실패 기록은 당시 관찰이다. 이후 별도 사용자 요청에 따른 재검사에서 `sudo -n true`가 성공했으며, CP1에서는 sudo를 사용하지 않았다.
+- `make check`: pytest 6개 PASS, Shell/Python 문법·Ruff·설정 검사 PASS. Forge 테스트 4개 PASS. `make test-chain`: RPC chainId 31337, 배포 receipt 1, 총 공급량 1,000 TEST 확인. `make test-normal`: 전용 상태 재설정, 웹 Pod의 무인증 출금 HTTP 401, Wallet 관리자 출금 10 TEST, 정확한 승인 hash·receipt·Transfer·잔액 변경 확인. `scripts/check-secret-exposure.py`는 알려진 테스트 키·관리자 토큰이 감사 및 workload 로그에 없는 것을 확인했다.

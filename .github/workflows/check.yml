@@ -15,5 +15,7 @@ jobs:
         run: python -m pip install -e '.[dev]'
       - name: Static checks and tests
         run: make check
+      - name: Solidity tests
+        run: ./scripts/forge.sh test --quiet
       - name: Tracked secret scan
         run: python scripts/check-secrets.py --tracked

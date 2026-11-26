@@ -31,7 +31,14 @@ for path in filter(None, paths):
             continue  # deleted path
         data = result.stdout
     for name, pattern in patterns.items():
-        if pattern.search(data):
+        if name == "Ethereum key literal":
+            # Public transaction hashes have the same shape as private keys.
+            unsafe_lines = [line for line in data.splitlines() if pattern.search(line)
+                            and not any(field in line.lower() for field in
+                                        (b'transaction_hash', b'deployment_tx', b'tx_hash'))]
+            if unsafe_lines:
+                bad.append((path, name))
+        elif pattern.search(data):
             bad.append((path, name))
 for path, reason in bad:
     print(f"BLOCKED {path}: {reason}", file=sys.stderr)

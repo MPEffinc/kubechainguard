@@ -23,3 +23,15 @@ Treasury 키는 이후 로컬에서 무작위 생성해 Kubernetes Secret에만 
 ## 남은 위험
 
 호스트 감사 파일은 root:root 0600이며 일반 사용자 직접 읽기가 불가능하다. 전용 컨테이너 `docker exec`로만 읽는다. Docker 접근 권한 자체가 강력하므로 실험 VM 내에서만 사용한다. Audit Log의 사용자·URI는 민감한 활동 메타데이터이므로 `.runtime` 밖에 원본을 복사하거나 커밋하지 않는다.
+
+## D06 — CP1 체인과 키
+
+Foundry `1.5.1-stable` 이미지를 digest로 고정했다. 실제 CLI는 `--silent` 대신 `--quiet`를 제공하므로 Anvil에 `--quiet --accounts 0 --disable-console-log`를 적용했다. Pod 로그가 빈 상태임을 확인한 뒤 진행했다. Deployer/Treasury/Attacker는 `eth_account.Account.create()`의 독립 키이며 `.runtime/*.key`에 0600으로 저장한다. ETH는 전용 Anvil의 `anvil_setBalance`로만 공급한다. DemoToken 총 1,000 TEST는 생성자에서 Treasury에 발행한다. 외부 ERC-20 패키지를 내려받지 않도록 최소 ERC-20 구현과 Forge 테스트를 자체 포함했다.
+
+## D07 — CP1 관리자 승인과 정확한 해시
+
+실험 관리자 토큰은 `.runtime/admin.token` 및 wallet 네임스페이스의 별도 Secret에만 있다. `web-sa` 토큰은 Wallet 승인 권한이 아니다. Wallet SQLite의 PVC는 승인 레코드를 브로드캐스트 전에 commit한다. 중복 request ID는 같은 hash를 반환하거나 파라미터 변경 시 409로 거절한다. 방송/확정 실패는 재조정 상태로 남긴다. 이 단일 Bearer 토큰은 실험용이며 운영용 다중 승인·사용자 IAM·키 관리와 동등하지 않다.
+
+## D08 — 재실행 범위
+
+`make reset-lab`은 kubeconfig context와 Anvil 소유 라벨을 검사한 뒤 전용 Anvil Pod, wallet 승인 PVC, 프로젝트 취약 RBAC만 초기화한다. 로컬 테스트 키는 보존하고 다른 kind 클러스터·Docker 볼륨은 수정하지 않는다. 재시작 후 chain state와 ConfigMap을 다시 연결한다.

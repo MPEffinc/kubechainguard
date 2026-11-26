@@ -8,3 +8,10 @@
 - 초기 이미지 태그 부재와 호스트 `venv` 부재를 각각 공식 kind 이미지 digest와 `uv`로 해결.
 - Smoke Test가 임시 namespace 삭제 완료를 기다린 뒤 성공을 보고하도록 수정.
 - Foundry 이미지 확인 중 발생한 기본 Anvil 개발 키 출력과 Phase 1의 무출력 실행 조치를 환경 기록에 추가.
+
+## 2026-11-26 — CP1
+
+- digest 고정 Anvil, 자체 DemoToken ERC-20 및 Forge 테스트, 독립 테스트 계정·ETH 공급·배포 자동화 추가.
+- Kubernetes dApp/Wallet API, 관리자 Bearer 토큰, SQLite 승인 PVC와 hash-first 정상 출금 추가.
+- 정상/무권한 요청 및 receipt·Transfer·잔액·승인 hash를 확인하는 통합 테스트와 전용 reset 명령 추가.
+- 첫 통합 테스트에서 거래 hash 접두사 누락을 발견해 수정.
