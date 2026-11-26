@@ -4,8 +4,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export KUBECONFIG="$ROOT/.runtime/kubeconfig"
 [[ "$(kubectl config current-context)" == kind-kubechainguard ]] || { echo 'Wrong context' >&2; exit 1; }
 [[ -s "$ROOT/.runtime/chain-state.json" && -s "$ROOT/.runtime/treasury.key" && -s "$ROOT/.runtime/admin.token" ]] || { echo 'Chain state or local secret missing' >&2; exit 1; }
-docker build -q -t kubechainguard/services:cp1 -f "$ROOT/services/Dockerfile" "$ROOT" > "$ROOT/.runtime/app-image-id"
-kind load docker-image kubechainguard/services:cp1 --name kubechainguard
+docker build -q -t kubechainguard/services:cp2 -f "$ROOT/services/Dockerfile" "$ROOT" > "$ROOT/.runtime/app-image-id"
+kind load docker-image kubechainguard/services:cp2 --name kubechainguard
 kubectl -n wallet create secret generic treasury-key --from-file=private_key="$ROOT/.runtime/treasury.key" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 kubectl -n wallet create secret generic wallet-admin --from-file=token="$ROOT/.runtime/admin.token" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 "$ROOT/.venv/bin/python" - "$ROOT/.runtime/chain-state.json" <<'PY' | kubectl apply -f - >/dev/null

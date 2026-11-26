@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: preflight setup-cluster smoke chain-deploy app-deploy test-chain test-normal reset-lab check git-status
+.PHONY: preflight setup-cluster smoke chain-deploy app-deploy test-chain test-normal test-attack reset-lab check git-status
 
 preflight:
 	./scripts/preflight.sh
@@ -23,6 +23,10 @@ test-chain:
 test-normal: reset-lab
 	./scripts/check-web-boundary.sh
 	./scripts/with-apps.sh .venv/bin/python scripts/test-normal.py
+	.venv/bin/python scripts/check-secret-exposure.py
+
+test-attack:
+	.venv/bin/python scripts/test-attack.py
 	.venv/bin/python scripts/check-secret-exposure.py
 
 reset-lab:

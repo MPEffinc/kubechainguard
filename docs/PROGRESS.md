@@ -6,6 +6,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 2026-11-26 | CP0 | PASS | 전용 kind v1.32.2 Ready; 임시 namespace 생성·삭제 및 감사 Metadata/본문 제외 Smoke PASS; Python import PASS; `make check` 3 tests PASS; staged 비밀 검사 PASS; private GitHub `main` Push와 원격 SHA 일치 확인 | Phase 1: Anvil 및 ERC-20 배포. Foundry 이미지 digest 고정 필요 | `013d1bb5547645b7e826d480cd05c81f9197ade6` / [Commit](https://github.com/MPEffinc/kubechainguard/commit/013d1bb5547645b7e826d480cd05c81f9197ade6) |
 | 2026-11-26 | CP1 | PASS | Anvil RPC/chainId 31337, Forge 4 tests PASS, DemoToken 배포·초기 Treasury 1,000/Attacker 0 TEST, dApp 조회, 웹 Pod→Wallet 출금 401, 승인된 10 TEST 출금의 SQLite hash/receipt/Transfer/잔액 1,000→990·수신 0→10, 중복 요청 동일 hash, `make check` 6 tests PASS, 감사/workload 로그 비밀 검사 PASS, GitHub Actions PASS | CP2 A1~A4; 앱 인증은 실험용 공유 토큰 | `3e67258f1a53357e52ff567917317f9652623d4a` / [Commit](https://github.com/MPEffinc/kubechainguard/commit/3e67258f1a53357e52ff567917317f9652623d4a) |
+| 2026-11-26 | CP2 | PASS (로컬) | A1 403·A2 200 및 `web-sa` Secret 감사 이벤트; A3/A4 각각 독립 체인에서 100 TEST 무승인 이전, receipt/Transfer/잔액 1,000→900·0→100, 해당 승인 0; 관리 exec 이벤트 분리; `make check` 7 tests PASS; 로그 비밀 검사 PASS | Phase 4 수집기·체인 실행 ID 처리. 같은 transaction hash가 다른 실행에서 재사용될 수 있음 | 구현 Push 후 갱신 |
 
 주요 결정: 기존 `sregym-lab`을 보존하고 단일 노드 클러스터 신설; 원본 PBL의 `RequestResponse` 정책 대신 `Metadata`; Python 환경은 `uv`; 평가 기준선의 입력 차이를 명시. 세부 실행 결과는 `ENVIRONMENT_AUDIT.md`, 설계 근거는 `DECISIONS.md`에 있다.
 

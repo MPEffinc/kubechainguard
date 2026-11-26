@@ -22,3 +22,5 @@ flowchart LR
 - `detector`: 우선 호스트 프로세스. 컨테이너 안의 감사 로그를 `docker exec`로 읽어 승인 JSONL/SQLite와 체인 Transfer 및 receipt를 결합한다. 호스트 감사 파일은 root 소유 0600이므로 직접 읽지 않는다. 수집기·규칙은 이후 구현한다.
 - 감사 정책은 모든 기록을 `Metadata` 레벨로 제한한다. Secret 본문과 토큰은 감사 이벤트의 `requestObject`/`responseObject`에 없어야 한다. 로그 파일 자체는 비공개 로컬 데이터로 관리한다.
 - 초기 버전은 기본 kind CNI와 단일 노드. Cilium/Falco는 기준선 참고 또는 선택 확장으로 유지한다.
+- CP2 공격 실험에서는 `infra/k8s/vulnerable-rbac.yaml`의 wallet Role/RoleBinding을 잠시 적용해 `web-sa`에 `treasury-key` Secret의 `get` 하나만 허용한다. 웹 Pod 안의 `attacks/pod_attack.py`가 마운트된 SA 토큰과 CA로 Kubernetes API에 요청한다. 취약 RoleBinding은 결과 검증 뒤 제거한다.
+- 체인 재시작 후 같은 계정·nonce·거래 파라미터로 서명하면 서로 다른 실행에서도 같은 transaction hash가 재사용될 수 있다. 평가/탐지 수집기는 chainId와 hash만으로 실행을 합치지 않고 genesis hash 기반 `chain_run_id`를 함께 사용한다.

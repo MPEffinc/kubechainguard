@@ -44,3 +44,10 @@ Foundry 컨테이너에 `anvil --version`을 전달했을 때 이미지 entrypoi
 - 첫 정상 출금에서는 승인/receipt/Transfer는 성공했지만 Wallet이 반환한 해시에 `0x` 접두사가 없어 dApp 거래 조회 검사가 실패했다. 해시 형식을 수정하고 전용 체인·승인 DB를 초기화해 재검증했다. 최종 결과는 `results/cp1-normal.json`과 `docs/PROGRESS.md`에 기록한다.
 - CP0 당시 sudo 비대화형 실행 실패 기록은 당시 관찰이다. 이후 별도 사용자 요청에 따른 재검사에서 `sudo -n true`가 성공했으며, CP1에서는 sudo를 사용하지 않았다.
 - `make check`: pytest 6개 PASS, Shell/Python 문법·Ruff·설정 검사 PASS. Forge 테스트 4개 PASS. `make test-chain`: RPC chainId 31337, 배포 receipt 1, 총 공급량 1,000 TEST 확인. `make test-normal`: 전용 상태 재설정, 웹 Pod의 무인증 출금 HTTP 401, Wallet 관리자 출금 10 TEST, 정확한 승인 hash·receipt·Transfer·잔액 변경 확인. `scripts/check-secret-exposure.py`는 알려진 테스트 키·관리자 토큰이 감사 및 workload 로그에 없는 것을 확인했다.
+
+## CP2 추가 관찰 (2026-11-26 UTC)
+
+- `make test-attack`: A1~A4 각각 전용 체인·Wallet 승인 PVC·실험용 RBAC를 초기화해 실행. A1 `web-sa` Secret GET 403, A2 취약 RoleBinding 적용 뒤 동일 GET 200. 감사 이벤트의 user/verb/objectRef/status와 `Metadata` 레벨을 확인했다.
+- A3은 호스트의 사전 유출 테스트 키로, A4는 웹 Pod의 마운트 SA 토큰을 통한 Secret 조회 후 키를 메모리에서 사용하여 각각 100 TEST를 직접 전송했다. 각 독립 체인 실행에서 Treasury 1,000→900, Attacker 0→100, receipt 1, Transfer 100 TEST, 해당 hash 승인 레코드 0을 확인했다. A4의 `kubectl exec` 사용자 `kubernetes-admin`와 실제 Secret GET 사용자 `system:serviceaccount:web:web-sa`를 분리해 기록했다.
+- A3/A4의 transaction hash는 같았지만 genesis hash 기반 `chain_run_id`는 달랐다. 탐지/평가 단계는 두 실행을 구별해야 한다. 비밀 제거 증거는 `results/cp2-attack.json`이다.
+- `make check`: pytest 7개 및 Shell/Python/Ruff/설정 PASS. `make test-chain`: 공격 후 Treasury 900/Attacker 100을 읽고 총 공급량과 배포 receipt 검증 PASS. 알려진 로컬 테스트 키·관리자 토큰의 감사 및 workload 로그 노출 검사 PASS. 마지막에 취약 RoleBinding/Role을 제거했고 `web-sa`의 wallet Secret 조회 권한은 다시 거부 상태다.

@@ -67,7 +67,8 @@ def main() -> None:
     tx_status, dapp_tx = call(WEB, f'/transactions/{approval["transaction_hash"]}')
     assert tx_status == 200 and dapp_tx["status"] == 1 and len(dapp_tx["transfers"]) == 1
     result = {"scenario": "N2", "verified_at": datetime.now(timezone.utc).isoformat(),
-              "chain_id": 31337, "contract": STATE["token_contract"], "treasury": STATE["treasury"],
+              "chain_id": 31337, "chain_run_id": STATE["genesis_hash"],
+              "contract": STATE["token_contract"], "treasury": STATE["treasury"],
               "beneficiary": STATE["beneficiary"], "attacker": STATE["attacker"],
               "request_id": request["request_id"], "transaction_hash": approval["transaction_hash"],
               "receipt_status": receipt.status, "transfer_amount_test": 10,

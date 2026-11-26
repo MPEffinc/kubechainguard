@@ -35,3 +35,11 @@ Foundry `1.5.1-stable` 이미지를 digest로 고정했다. 실제 CLI는 `--sil
 ## D08 — 재실행 범위
 
 `make reset-lab`은 kubeconfig context와 Anvil 소유 라벨을 검사한 뒤 전용 Anvil Pod, wallet 승인 PVC, 프로젝트 취약 RBAC만 초기화한다. 로컬 테스트 키는 보존하고 다른 kind 클러스터·Docker 볼륨은 수정하지 않는다. 재시작 후 chain state와 ConfigMap을 다시 연결한다.
+
+## D09 — CP2 취약 RBAC와 공격 실행 주체
+
+기본 RBAC는 `web-sa`에 wallet Secret 읽기 권한을 주지 않는다. 취약 실험 매니페스트는 wallet 네임스페이스의 `treasury-key` 이름에 대한 `get` 하나만 허용한다. `kubectl exec`는 초기 웹 Pod 코드 실행을 모의하는 관리 행위이며, 실제 Secret GET은 Pod의 마운트 SA 토큰으로 수행한다. 감사 기록에서 `kubernetes-admin`의 `pods/exec`와 `system:serviceaccount:web:web-sa`의 `secrets/get`을 분리한다. A4의 키는 Pod 프로세스 메모리에서만 사용하며 출력·파일 저장을 하지 않는다. 취약 RoleBinding은 실험 후 삭제한다.
+
+## D10 — 체인 실행 ID
+
+독립 리셋 뒤에도 같은 Treasury 키, nonce, 주소와 금액을 쓰는 A3/A4 거래는 **동일 transaction hash**가 나올 수 있음을 실측했다. 두 거래는 서로 다른 로컬 체인 실행에서 각각 receipt 성공과 잔액 이전을 보였다. `results/cp2-attack.json`에 genesis hash를 `chain_run_id`로 기록하고, Phase 4 탐지기는 승인·거래 매칭에 이 ID를 포함해야 한다. 현재 Wallet SQLite에는 이 필드가 없어 수집 단계의 실행 메타데이터 결합이 필요하다.
