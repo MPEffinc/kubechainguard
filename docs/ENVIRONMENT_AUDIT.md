@@ -71,3 +71,4 @@ Foundry 컨테이너에 `anvil --version`을 전달했을 때 이미지 entrypoi
 - `kind-kubechainguard`에서 D0/D1/D2/D1+D2/기유출 키 조건을 각각 3회 새 체인으로 실행, 15/15 VALID. 초기 Treasury 1,000/Attacker 0, 정상 관리자 토큰, 승인 DB 0건을 매회 확인했다. 모든 조건에서 승인된 10 TEST 출금의 SQLite hash·receipt·Transfer·잔액 변화와 웹 파드의 Wallet HTTP 401을 재검증했다.
 - D0와 기유출 키 조건은 100 TEST 무승인 이전 3/3, D1/D2/통합은 0/3. D1의 토큰 파일 부재, D2의 실제 파드 요청 403과 `web-sa` 감사, 취약 RBAC가 남아 있는 D1의 토큰 부재를 분리해 검증했다. 비밀 제거 근거는 `results/cp5-defense.json`과 `docs/CP5_DEFENSE_EVALUATION.md`에 있다.
 - 최종 dApp Deployment `automountServiceAccountToken=false`, Ready 1; 취약 RoleBinding 부재, `web-sa`의 wallet Secret get/list/watch 권한 거부, 전용 클러스터와 별개 `sregym-lab` 보존. CP4 두 결과 파일 SHA-256은 방어 실험 전후 동일하다.
+- CP5 방어 Commit `106240dfdbe438e2b6d9097a3eebd7d55b180ee0`을 private 개인 저장소 `main`에 Push해 원격 SHA와 GitHub Actions 정적/Python/Forge/비밀 검사 PASS를 확인했다.
