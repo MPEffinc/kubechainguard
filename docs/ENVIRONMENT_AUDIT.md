@@ -1,0 +1,33 @@
+# Environment Audit — 2026-11-26 UTC
+
+## 호스트와 도구 (실측)
+
+| 항목 | 확인 결과 |
+| --- | --- |
+| 작업 경로 | `/home/cclab/kubechainguard`, 생성 전 `/home/cclab`은 Git 저장소 아님 |
+| OS / kernel | Ubuntu 22.04.5 LTS, Linux 6.8.0-149-generic x86_64 |
+| CPU / RAM / 디스크 | 8 논리 CPU, RAM 31 GiB (가용 약 24 GiB), `/` 192 GiB 중 68 GiB 가용 |
+| Git / GitHub CLI | git 2.34.1, gh 2.4.0; 개인 계정 `MPEffinc` 인증 확인, 토큰 비출력 |
+| Docker | CLI/daemon 28.3.2, 접근 성공 |
+| kind / kubectl / Helm | kind 0.33.0; kubectl 1.32.13; Helm 4.3.1 |
+| Python / uv | Python 3.10.12; uv 0.13.3; `python3 -m venv`는 ensurepip 부재, `uv venv` 성공 |
+| Foundry | 호스트 `anvil`/`forge` 없음; `ghcr.io/foundry-rs/foundry:stable` 이미지는 pull됨. 컨테이너 기반 사용을 Phase 1에서 digest 고정 후 검증할 것 |
+| Cilium / Falco | cilium CLI 0.18.5, 호스트 Falco 없음; 전용 클러스터에는 설치하지 않음 |
+| 기존 클러스터 | `sregym-lab` 존재, 기존 Docker 컨테이너 보존; 기본 kubeconfig current-context 없음 |
+| 전용 클러스터 | `kubechainguard` 단일 control-plane, Kubernetes v1.32.2, Ready; `.runtime/kubeconfig` 별도 보관 |
+| 네임스페이스 | `chain`, `web`, `wallet` Active; 기본 시스템 namespace 외 새 워크로드 없음 |
+
+## 수행한 검증
+
+| 명령·검사 | 결과 |
+| --- | --- |
+| `docker info`, `kind get clusters` | 성공. 기존 클러스터와 신규 클러스터 모두 확인 |
+| `./scripts/setup-cluster.sh` | 성공. 첫 `v1.32.13` 이미지 시도는 태그 부재로 실패한 뒤 공식 digest `v1.32.2`로 성공 |
+| `KUBECONFIG=.runtime/kubeconfig kubectl get nodes` | 전용 노드 Ready |
+| `./scripts/smoke-test.sh` | 임시 namespace 생성·삭제, Secret/ConfigMap API get, Audit 이벤트 확인 성공 |
+| Audit 본문 검증 | 최종 stage 이벤트에서 사용자·리소스·동작·200 확인, 모든 레코드 `Metadata`, `requestObject`/`responseObject` 없음, 테스트 sentinel 문자열 없음 |
+| `uv pip install --python .venv/bin/python -e '.[dev]'` | 성공; FastAPI 0.115.12, web3.py 7.10.0, PyYAML 6.0.2, pytest 8.3.5 import 성공 |
+| `make check` | bash 문법·Python 컴파일·설정 검사·pytest 3개 성공 |
+| Anvil RPC | 미실행. 이미지 확인 과정에서 일시 실행된 기본 Anvil 컨테이너는 중지했고 애플리케이션은 Phase 1 작업 |
+
+감사 로그 파일은 root:root 0600이며 Git 제외 경로 `.runtime/audit-logs/audit.log`에 있다. Smoke 검증은 `docker exec`로 컨테이너 내부 파일을 읽되 내용을 출력하지 않는다. 로그인 토큰·kubeconfig·Secret 본문을 문서에 기록하지 않았다.
