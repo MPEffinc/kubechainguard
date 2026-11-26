@@ -1,6 +1,6 @@
 # Next Codex Session — Phase 4~5 / CP3 detector
 
-Project: `/home/cclab/kubechainguard`, private GitHub `https://github.com/MPEffinc/kubechainguard`, verified CP0/CP1 and CP2 implementation on `main`. Begin by reading `docs/PROGRESS.md`, `docs/ENVIRONMENT_AUDIT.md`, `docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `docs/DETECTION_DESIGN.md`, `docs/EXPERIMENT_MATRIX.md`, `docs/EVALUATION_PLAN.md`, and `docs/CP2_ATTACK_EVIDENCE.md`. Check current branch/status, remote SHA, `.runtime/kubeconfig` context `kind-kubechainguard`, Pod readiness, and source evidence before changing code. Preserve the separate `sregym-lab` cluster and all other repositories.
+Project: `/home/cclab/kubechainguard`, private GitHub `https://github.com/MPEffinc/kubechainguard`, verified CP0/CP1 and CP2 implementation Commit `513b2674981a30b7e6b3a9cde7380f338deb58c3` on `main`; its GitHub Actions passed. Begin by reading `docs/PROGRESS.md`, `docs/ENVIRONMENT_AUDIT.md`, `docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `docs/DETECTION_DESIGN.md`, `docs/EXPERIMENT_MATRIX.md`, `docs/EVALUATION_PLAN.md`, and `docs/CP2_ATTACK_EVIDENCE.md`. Check current branch/status, remote SHA, `.runtime/kubeconfig` context `kind-kubechainguard`, Pod readiness, and source evidence before changing code. Preserve the separate `sregym-lab` cluster and all other repositories.
 
 ## Current implementation and safe commands
 

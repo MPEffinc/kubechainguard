@@ -51,3 +51,4 @@ Foundry 컨테이너에 `anvil --version`을 전달했을 때 이미지 entrypoi
 - A3은 호스트의 사전 유출 테스트 키로, A4는 웹 Pod의 마운트 SA 토큰을 통한 Secret 조회 후 키를 메모리에서 사용하여 각각 100 TEST를 직접 전송했다. 각 독립 체인 실행에서 Treasury 1,000→900, Attacker 0→100, receipt 1, Transfer 100 TEST, 해당 hash 승인 레코드 0을 확인했다. A4의 `kubectl exec` 사용자 `kubernetes-admin`와 실제 Secret GET 사용자 `system:serviceaccount:web:web-sa`를 분리해 기록했다.
 - A3/A4의 transaction hash는 같았지만 genesis hash 기반 `chain_run_id`는 달랐다. 탐지/평가 단계는 두 실행을 구별해야 한다. 비밀 제거 증거는 `results/cp2-attack.json`이다.
 - `make check`: pytest 7개 및 Shell/Python/Ruff/설정 PASS. `make test-chain`: 공격 후 Treasury 900/Attacker 100을 읽고 총 공급량과 배포 receipt 검증 PASS. 알려진 로컬 테스트 키·관리자 토큰의 감사 및 workload 로그 노출 검사 PASS. 마지막에 취약 RoleBinding/Role을 제거했고 `web-sa`의 wallet Secret 조회 권한은 다시 거부 상태다.
+- CP2 구현 Commit `513b2674981a30b7e6b3a9cde7380f338deb58c3` Push 후 원격 `main` SHA 일치, private 개인 계정 저장소 확인. GitHub Actions의 정적/Python/Forge/추적 파일 비밀 검사 PASS. Kubernetes 통합 실험은 로컬에서 수행했으며 CI에 포함하지 않는다.
