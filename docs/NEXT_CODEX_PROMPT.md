@@ -1,6 +1,6 @@
 # Next Codex Session — CP2 credential abuse
 
-Project: `/home/cclab/kubechainguard`, private GitHub `MPEffinc/kubechainguard`, branch `main` after CP1. First read `docs/PROGRESS.md`, `docs/ENVIRONMENT_AUDIT.md`, `docs/DECISIONS.md`, `docs/THREAT_MODEL.md`, `docs/EXPERIMENT_MATRIX.md`, and `docs/DETECTION_DESIGN.md`. Check `git status`, `git ls-remote origin refs/heads/main`, and `KUBECONFIG=.runtime/kubeconfig kubectl get nodes`. Do not touch the separate `sregym-lab` cluster.
+Project: `/home/cclab/kubechainguard`, private GitHub `MPEffinc/kubechainguard`, branch `main` after CP1. CP1 implementation Commit `3e67258f1a53357e52ff567917317f9652623d4a` is pushed and GitHub Actions passed. First read `docs/PROGRESS.md`, `docs/ENVIRONMENT_AUDIT.md`, `docs/DECISIONS.md`, `docs/THREAT_MODEL.md`, `docs/EXPERIMENT_MATRIX.md`, and `docs/DETECTION_DESIGN.md`. Check `git status`, `git ls-remote origin refs/heads/main`, and `KUBECONFIG=.runtime/kubeconfig kubectl get nodes`. Do not touch the separate `sregym-lab` cluster.
 
 ## CP1 state and commands
 
