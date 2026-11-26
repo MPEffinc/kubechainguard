@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-26 — CP5 최종 제출물
+
+- 최종 보고서와 GitHub 첫 화면용 README에 실측 근거·사건 출처·재현 명령·해석 한계를 통합.
+- 11장 편집 가능 PPTX, 렌더된 PDF·미리보기, 기록된 시연 카드, 발표 대본·시연 순서·제출 안내 추가.
+- `make verify-final`에 CP4 원본 SHA, CP5 재계산, PDF 11쪽, README 링크, 전용 클러스터의 취약 Role/RoleBinding 부재와 SA get/list/watch 거부 확인 추가.
+
 ## 2026-11-26 — CP5 방어 검증
 
 - dApp의 기본 SA 토큰 자동 마운트를 비활성화하고 공격 재현 시에만 명시적 실험 모드로 켜도록 변경.

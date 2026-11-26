@@ -50,12 +50,14 @@ def cluster() -> None:
     require(dapp["metadata"]["labels"]["app.kubernetes.io/part-of"] == "kubechainguard" and
             dapp["spec"]["template"]["spec"]["automountServiceAccountToken"] is False and
             dapp["status"].get("readyReplicas") == 1, "web Pod hardened and Ready")
-    rbac = command(["kubectl", "-n", "wallet", "get", "rolebinding", "web-secret-reader",
-                    "--ignore-not-found", "-o", "name"], kube=True)
-    require(rbac.returncode == 0 and not rbac.stdout.strip(), "vulnerable RoleBinding absent")
-    auth = command(["kubectl", "auth", "can-i", "get", "secret/treasury-key", "-n", "wallet",
-                    "--as=system:serviceaccount:web:web-sa"], kube=True)
-    require(auth.stdout.strip() == "no", "web-sa Secret permission denied")
+    for kind in ("role", "rolebinding"):
+        rbac = command(["kubectl", "-n", "wallet", "get", kind, "web-secret-reader",
+                        "--ignore-not-found", "-o", "name"], kube=True)
+        require(rbac.returncode == 0 and not rbac.stdout.strip(), f"vulnerable {kind} absent")
+    for verb, resource in (("get", "secret/treasury-key"), ("list", "secrets"), ("watch", "secrets")):
+        auth = command(["kubectl", "auth", "can-i", verb, resource, "-n", "wallet",
+                        "--as=system:serviceaccount:web:web-sa"], kube=True)
+        require(auth.returncode in (0, 1) and auth.stdout.strip() == "no", f"web-sa {verb} Secret denied")
     clusters = command(["kind", "get", "clusters"])
     require(clusters.returncode == 0 and {"kubechainguard", "sregym-lab"}.issubset(set(clusters.stdout.splitlines())),
             "existing research cluster preserved")
@@ -74,13 +76,22 @@ def artifacts() -> None:
             "CP5 summary reproducible")
     for path in ("docs/FINAL_REPORT.md", "docs/CP5_DEFENSE_EVALUATION.md",
                  "docs/DEMO_RUNBOOK.md", "docs/PRESENTATION_SCRIPT.md",
-                 "presentation/KubeChainGuard.pptx", "results/cp5-defense.csv"):
+                 "docs/SUBMISSION_CHECKLIST.md", "presentation/README.md",
+                 "presentation/KubeChainGuard.pptx", "presentation/KubeChainGuard.pdf",
+                 "presentation/preview.png", "presentation/recorded-demo.json",
+                 "results/cp5-defense.csv"):
         require((ROOT / path).is_file() and (ROOT / path).stat().st_size > 100,
                 f"deliverable {path}")
     pptx = ROOT / "presentation/KubeChainGuard.pptx"
     with zipfile.ZipFile(pptx) as archive:
         slides = [n for n in archive.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)]
-        require(len(slides) >= 11 and archive.testzip() is None, "editable PPTX structure and 11 slides")
+        require(len(slides) == 11 and archive.testzip() is None, "editable PPTX structure and 11 slides")
+    pdf = command(["pdfinfo", "presentation/KubeChainGuard.pdf"])
+    require(pdf.returncode == 0 and re.search(r"^Pages:\s+11$", pdf.stdout, re.M) is not None,
+            "rendered PDF has 11 pages")
+    demo = json.loads((ROOT / "presentation/recorded-demo.json").read_text())
+    require(demo.get("mode") == "Recorded Demo" and len(demo.get("cards", [])) == 6,
+            "recorded demo marked and complete")
     local_links()
 
 

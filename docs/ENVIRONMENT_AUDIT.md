@@ -72,3 +72,9 @@ Foundry 컨테이너에 `anvil --version`을 전달했을 때 이미지 entrypoi
 - D0와 기유출 키 조건은 100 TEST 무승인 이전 3/3, D1/D2/통합은 0/3. D1의 토큰 파일 부재, D2의 실제 파드 요청 403과 `web-sa` 감사, 취약 RBAC가 남아 있는 D1의 토큰 부재를 분리해 검증했다. 비밀 제거 근거는 `results/cp5-defense.json`과 `docs/CP5_DEFENSE_EVALUATION.md`에 있다.
 - 최종 dApp Deployment `automountServiceAccountToken=false`, Ready 1; 취약 RoleBinding 부재, `web-sa`의 wallet Secret get/list/watch 권한 거부, 전용 클러스터와 별개 `sregym-lab` 보존. CP4 두 결과 파일 SHA-256은 방어 실험 전후 동일하다.
 - CP5 방어 Commit `106240dfdbe438e2b6d9097a3eebd7d55b180ee0`을 private 개인 저장소 `main`에 Push해 원격 SHA와 GitHub Actions 정적/Python/Forge/비밀 검사 PASS를 확인했다.
+
+## CP5 최종 제출물 (2026-11-26 UTC)
+
+- `python-pptx`로 편집 가능한 11장 PPTX를 생성하고 LibreOffice로 11쪽 PDF를 렌더했다. Poppler 이미지 렌더를 검토했으며 `presentation/preview.png`를 저장했다. 슬라이드의 수치 원본은 동결된 CP4·CP5 집계다.
+- `make verify-final`에서 Python 30 tests, Forge 4 tests, CP4 SHA/재계산, CP5 15회 재계산, 자료 및 README 링크, PPTX/PDF 구조, 비밀 검사, 전용 kind 노드·웹 Pod 방어 상태, 취약 Role/RoleBinding 부재, `web-sa` Secret get/list/watch 거부, 기존 `sregym-lab` 보존을 확인했다.
+- `kubectl auth can-i`는 거부(`no`)에서 exit code 1을 반환한다. 최종 검증기는 이 정상 거부 동작을 반영하도록 수정했다. 원본 60회 탐지 결과는 다시 실행하거나 수정하지 않았다.
