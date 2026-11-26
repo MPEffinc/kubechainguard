@@ -36,6 +36,7 @@ def action(scenario: str, state: dict) -> dict:
         assert name.strip() == "secret/treasury-key"
         return {"operator_secret_read": True}
     if scenario in ("A1", "A2", "A6"):
+        attack.web_token(True)
         if scenario == "A2":
             attack.grant()
         count = 5 if scenario == "A6" else 1
@@ -48,6 +49,7 @@ def action(scenario: str, state: dict) -> dict:
         assert attack.approval_count(result["transaction_hash"]) == 0
         return {"transaction_hash": result["transaction_hash"], "approval_count": 0}
     if scenario == "A4":
+        attack.web_token(True)
         attack.grant()
         result = attack.pod("transfer", state)
         assert result["secret_http_status"] == 200
@@ -134,6 +136,8 @@ def episode(scenario: str) -> dict:
         return record
     finally:
         attack.revoke()
+        if scenario in ("A1", "A2", "A4", "A6"):
+            attack.web_token(False)
 
 
 def main() -> None:

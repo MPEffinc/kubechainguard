@@ -62,6 +62,20 @@ def test_operator_read():
     assert not detect([a])["K01"]
 
 
+@pytest.mark.parametrize("verb", ["list", "watch"])
+def test_namespace_secret_enumeration_without_object_name(verb):
+    alerts = detect([secret(200, verb=verb, name=None)])
+    assert alerts["K01"] and alerts["K01"][0]["verb"] == verb
+
+
+def test_other_service_account_secret_access():
+    assert detect([secret(403, user="system:serviceaccount:batch:reader")])["K01"]
+
+
+def test_operator_secret_list_allowed():
+    assert not detect([secret(200, user="kubernetes-admin", verb="list", name=None)])["K01"]
+
+
 def test_repeated_enumeration_threshold():
     four = [secret(audit_id=str(i), event_time=stamp(i)) for i in range(4)]
     assert not detect(four)["K02"]

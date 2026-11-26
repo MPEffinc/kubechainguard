@@ -42,6 +42,19 @@ def revoke() -> None:
     command(["kubectl", "-n", "wallet", "delete", "role", "web-secret-reader", "--ignore-not-found"], "Role revoke")
 
 
+def web_token(enabled: bool) -> None:
+    """Switch only the project dApp Pod's SA projection for a controlled experiment."""
+    patch = json.dumps({"spec": {"template": {"spec": {"automountServiceAccountToken": enabled}}}})
+    command(["kubectl", "-n", "web", "patch", "deployment/dapp", "--type=merge", "-p", patch],
+            "web token mode")
+    command(["kubectl", "-n", "web", "rollout", "status", "deployment/dapp", "--timeout=120s"],
+            "web token rollout")
+    actual = command(["kubectl", "-n", "web", "get", "deployment/dapp", "-o",
+                      "jsonpath={.spec.template.spec.automountServiceAccountToken}"], "web token state")
+    if actual.lower() != str(enabled).lower():
+        raise RuntimeError("Web token mode mismatch")
+
+
 def pod(mode: str, state: dict) -> dict:
     raw = command(["kubectl", "-n", "web", "exec", "deployment/dapp", "--", "python",
                    "/srv/attacks/pod_attack.py", mode, state["treasury"], state["attacker"]],
@@ -126,6 +139,7 @@ def main() -> None:
     results = {"verified_at": None, "episodes": []}
     try:
         state = reset()
+        web_token(True)
         start = now()
         a1 = pod("probe", state)
         end = now()
@@ -138,6 +152,7 @@ def main() -> None:
         print("A1: web-sa Secret get 403 and audit PASS", flush=True)
 
         state = reset()
+        web_token(True)
         grant()
         start = now()
         a2 = pod("probe", state)
@@ -163,6 +178,7 @@ def main() -> None:
         print("A3: direct 100 TEST transfer, no approval PASS", flush=True)
 
         state = reset()
+        web_token(True)
         grant()
         start = now()
         a4 = pod("transfer", state)
@@ -183,6 +199,7 @@ def main() -> None:
         target.write_text(json.dumps(results, indent=2) + "\n")
     finally:
         revoke()
+        web_token(False)
     print("CP2 sanitized evidence: results/cp2-attack.json")
 
 

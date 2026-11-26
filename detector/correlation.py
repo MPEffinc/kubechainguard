@@ -32,7 +32,9 @@ def linkable(secret: dict, transfer: dict, window: int = 600) -> bool:
             secret.get("http_status") == 200 and
             secret.get("resource") == "secrets" and
             secret.get("namespace") == "wallet" and
-            secret.get("name") == "treasury-key" and
+            ((secret.get("verb") == "get" and secret.get("name") == "treasury-key") or
+             (secret.get("verb") in ("list", "watch") and
+              secret.get("name") in (None, "", "treasury-key"))) and
             # Anvil block timestamps have whole-second precision while audit
             # timestamps carry microseconds. Allow only this rounding slack.
             -1 <= (transfer_time - secret_time).total_seconds() <= window)

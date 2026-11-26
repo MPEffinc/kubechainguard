@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: preflight setup-cluster smoke chain-deploy app-deploy test-chain test-normal test-attack reset-lab check git-status collect-events test-detector test-detection-integration evaluate-smoke evaluate report
+.PHONY: preflight setup-cluster smoke chain-deploy app-deploy test-chain test-normal test-attack reset-lab check git-status collect-events test-detector test-detection-integration evaluate-smoke evaluate report test-defense test-defense-repeat report-defense verify-final
 
 preflight:
 	./scripts/preflight.sh
@@ -34,9 +34,9 @@ reset-lab:
 
 check:
 	bash -n scripts/*.sh
-	python3 -m compileall -q scripts tests detector evaluation
+	python3 -m compileall -q scripts tests detector evaluation defense
 	@if [ -x .venv/bin/python ]; then .venv/bin/python -m pytest -q; .venv/bin/python -c 'import fastapi, web3, yaml'; fi
-	@if [ -x .venv/bin/ruff ]; then .venv/bin/ruff check scripts tests services detector evaluation; fi
+	@if [ -x .venv/bin/ruff ]; then .venv/bin/ruff check scripts tests services detector evaluation defense; fi
 	@./scripts/check-config.sh
 
 collect-events:
@@ -57,6 +57,22 @@ evaluate:
 
 report:
 	.venv/bin/python -m evaluation.report
+
+test-defense:
+	.venv/bin/python -m defense.run
+
+test-defense-repeat:
+	.venv/bin/python -m defense.run --repeat 2
+
+report-defense:
+	.venv/bin/python -m defense.report
+
+verify-final:
+	$(MAKE) check
+	./scripts/forge.sh test --quiet
+	.venv/bin/python scripts/verify-final.py
+	.venv/bin/python scripts/check-secret-exposure.py
+	$(MAKE) git-status
 
 git-status:
 	@git branch --show-current

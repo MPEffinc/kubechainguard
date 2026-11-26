@@ -24,7 +24,7 @@ spec:
     metadata: {labels: {app: dapp}}
     spec:
       serviceAccountName: web-sa
-      automountServiceAccountToken: true
+      automountServiceAccountToken: false
       containers:
         - name: dapp
           image: kubechainguard/services:cp2

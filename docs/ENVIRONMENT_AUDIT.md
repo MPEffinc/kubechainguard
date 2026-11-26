@@ -65,3 +65,9 @@ Foundry 컨테이너에 `anvil --version`을 전달했을 때 이미지 entrypoi
 - N6 승인 수집은 체인 수집 뒤 실제 2.139~2.157초 지연(5회), B01 오탐 0. 초기 개발 Smoke에서 블록 초 단위 시각으로 A4 X01 한 번 미탐; 1초 정밀도 허용 뒤 별도 60회 새 평가를 완료했다. 개발 결과는 `results/cp4-development.json`으로 분리.
 - 최종 confusion matrix와 FP/FN 및 규칙별 결과는 `docs/CP4_EVALUATION.md`와 `results/cp4-summary.json`. `make check` pytest 26개, Forge 4개, 알려진 로컬 비밀의 감사/workload 로그 노출 검사 PASS. 실시간 탐지 지연과 넓은 환경 일반화는 검증하지 않았다.
 - CP4 구현 Commit `293cf1a84cdee03e96a509306b341348642d6cc6`을 개인 계정 private 저장소 `main`에 Push해 원격 SHA 일치를 확인했다. GitHub Actions 정적/Python/Forge/추적 파일 비밀 검사도 PASS. 로컬 Kubernetes 통합 실험은 CI에서 재실행하지 않았다.
+
+## CP5 방어 검증 (2026-11-26 UTC)
+
+- `kind-kubechainguard`에서 D0/D1/D2/D1+D2/기유출 키 조건을 각각 3회 새 체인으로 실행, 15/15 VALID. 초기 Treasury 1,000/Attacker 0, 정상 관리자 토큰, 승인 DB 0건을 매회 확인했다. 모든 조건에서 승인된 10 TEST 출금의 SQLite hash·receipt·Transfer·잔액 변화와 웹 파드의 Wallet HTTP 401을 재검증했다.
+- D0와 기유출 키 조건은 100 TEST 무승인 이전 3/3, D1/D2/통합은 0/3. D1의 토큰 파일 부재, D2의 실제 파드 요청 403과 `web-sa` 감사, 취약 RBAC가 남아 있는 D1의 토큰 부재를 분리해 검증했다. 비밀 제거 근거는 `results/cp5-defense.json`과 `docs/CP5_DEFENSE_EVALUATION.md`에 있다.
+- 최종 dApp Deployment `automountServiceAccountToken=false`, Ready 1; 취약 RoleBinding 부재, `web-sa`의 wallet Secret get/list/watch 권한 거부, 전용 클러스터와 별개 `sregym-lab` 보존. CP4 두 결과 파일 SHA-256은 방어 실험 전후 동일하다.

@@ -6,6 +6,16 @@ from datetime import datetime
 from detector.correlation import approval_matches, linkable
 
 SUBJECT = "system:serviceaccount:web:web-sa"
+AUTHORIZED_SECRET_READERS = {"kubernetes-admin"}
+
+
+def protected_secret_request(event: dict) -> bool:
+    """A wallet Secret GET or namespace LIST/WATCH can expose treasury-key."""
+    if event.get("namespace") != "wallet" or event.get("resource") != "secrets":
+        return False
+    if event.get("verb") == "get":
+        return event.get("name") == "treasury-key"
+    return event.get("verb") in ("list", "watch") and event.get("name") in (None, "", "treasury-key")
 
 
 def detect(events: list[dict], *, complete: bool = True) -> dict[str, list[dict]]:
@@ -39,13 +49,13 @@ def detect(events: list[dict], *, complete: bool = True) -> dict[str, list[dict]
         if key in seen:
             continue
         seen.add(key)
-        if (e.get("user") == SUBJECT and e.get("namespace") == "wallet" and
-                e.get("resource") == "secrets" and e.get("name") == "treasury-key" and
-                e.get("verb") in ("get", "list", "watch")):
+        if (e.get("user") and e["user"] not in AUTHORIZED_SECRET_READERS and
+                protected_secret_request(e)):
             alerts["K01"].append({"rule": "K01", "episode_id": e["episode_id"],
                                     "chain_execution_id": e["chain_execution_id"],
                                     "event_time": e["event_time"], "audit_id": e.get("audit_id"),
-                                    "http_status": e.get("http_status")})
+                                    "http_status": e.get("http_status"),
+                                    "verb": e.get("verb"), "name": e.get("name")})
             if e.get("http_status") == 200:
                 secret_success.append(e)
     groups = defaultdict(list)
