@@ -8,6 +8,6 @@
 
 주요 결정: 기존 `sregym-lab`을 보존하고 단일 노드 클러스터 신설; 원본 PBL의 `RequestResponse` 정책 대신 `Metadata`; Python 환경은 `uv`; 평가 기준선의 입력 차이를 명시. 세부 실행 결과는 `ENVIRONMENT_AUDIT.md`, 설계 근거는 `DECISIONS.md`에 있다.
 
-해결한 실패: 존재하지 않는 kind 이미지 태그 `v1.32.13`, 호스트 `ensurepip` 부재, 최초 Git Commit의 작성자 정보 부재. 각각 공식 digest `v1.32.2`, `uv`, 이 저장소에만 설정한 GitHub noreply 주소로 해결했다. GitHub Actions 기본 검사 결과는 별도로 확인한다.
+해결한 실패: 존재하지 않는 kind 이미지 태그 `v1.32.13`, 호스트 `ensurepip` 부재, 최초 Git Commit의 작성자 정보 부재. 각각 공식 digest `v1.32.2`, `uv`, 이 저장소에만 설정한 GitHub noreply 주소로 해결했다. GitHub Actions 기본 검사도 PASS. Foundry 이미지 확인 시 기본 Anvil 개발 키가 터미널에 잠시 출력된 실수는 `ENVIRONMENT_AUDIT.md`에 기록했고, 컨테이너를 중지했다. 실험용 Treasury 키는 아직 생성하지 않았다.
 
 CP1~CP5는 아직 시작하지 않았다. 체크포인트가 완료될 때마다 실제 테스트 성공·실패·미실행, 주요 결정, 다음 단계, 구현 Commit SHA/URL을 이 문서와 `CHANGELOG.md`에 기록한다.

@@ -31,3 +31,7 @@
 | Anvil RPC | 미실행. 이미지 확인 과정에서 일시 실행된 기본 Anvil 컨테이너는 중지했고 애플리케이션은 Phase 1 작업 |
 
 감사 로그 파일은 root:root 0600이며 Git 제외 경로 `.runtime/audit-logs/audit.log`에 있다. Smoke 검증은 `docker exec`로 컨테이너 내부 파일을 읽되 내용을 출력하지 않는다. 로그인 토큰·kubeconfig·Secret 본문을 문서에 기록하지 않았다.
+
+### 실수와 후속 조치
+
+Foundry 컨테이너에 `anvil --version`을 전달했을 때 이미지 entrypoint가 기본 Anvil 노드를 실행해, 공개된 개발용 기본 계정 키를 터미널에 출력했다. 프로젝트 Treasury/Attacker 키는 아직 생성하지 않았고 어떤 키도 Git에 추가하지 않았다. 해당 임시 컨테이너는 중지했다. Phase 1에서는 `--silent`를 적용하고 컨테이너 명령과 entrypoint를 먼저 확인해 키 출력이 없도록 한다.
