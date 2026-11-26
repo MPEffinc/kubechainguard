@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: preflight setup-cluster smoke chain-deploy app-deploy test-chain test-normal test-attack reset-lab check git-status
+.PHONY: preflight setup-cluster smoke chain-deploy app-deploy test-chain test-normal test-attack reset-lab check git-status collect-events test-detector test-detection-integration evaluate-smoke evaluate report
 
 preflight:
 	./scripts/preflight.sh
@@ -34,10 +34,29 @@ reset-lab:
 
 check:
 	bash -n scripts/*.sh
-	python3 -m compileall -q scripts tests
+	python3 -m compileall -q scripts tests detector evaluation
 	@if [ -x .venv/bin/python ]; then .venv/bin/python -m pytest -q; .venv/bin/python -c 'import fastapi, web3, yaml'; fi
-	@if [ -x .venv/bin/ruff ]; then .venv/bin/ruff check scripts tests services; fi
+	@if [ -x .venv/bin/ruff ]; then .venv/bin/ruff check scripts tests services detector evaluation; fi
 	@./scripts/check-config.sh
+
+collect-events:
+	@test -n "$(EPISODE_ID)" -a -n "$(START)" -a -n "$(END)" || { echo 'Set EPISODE_ID, START and END UTC timestamps' >&2; exit 2; }
+	./scripts/with-rpc.sh .venv/bin/python -m evaluation.collect "$(EPISODE_ID)" "$(START)" "$(END)"
+
+test-detector:
+	.venv/bin/python -m pytest -q tests/test_detector.py
+
+test-detection-integration:
+	.venv/bin/python -m evaluation.run --cp3
+
+evaluate-smoke:
+	.venv/bin/python -m evaluation.run --smoke
+
+evaluate:
+	.venv/bin/python -m evaluation.run --evaluate
+
+report:
+	.venv/bin/python -m evaluation.report
 
 git-status:
 	@git branch --show-current

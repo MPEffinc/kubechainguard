@@ -5,6 +5,7 @@ import json
 import os
 import secrets
 import sys
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -58,6 +59,9 @@ def deploy() -> dict:
     if STATE.exists():
         old = json.loads(STATE.read_text())
         if old["genesis_hash"] == genesis and w3.eth.get_code(old["token_contract"]):
+            if "chain_execution_id" not in old:
+                old["chain_execution_id"] = str(uuid.uuid4())
+                STATE.write_text(json.dumps(old, indent=2) + "\n")
             if "beneficiary" not in old:
                 old["beneficiary"] = Account.create().address
                 STATE.write_text(json.dumps(old, indent=2) + "\n")
@@ -84,7 +88,7 @@ def deploy() -> dict:
     assert event[0]["args"]["value"] == 1000 * WEI
     assert token.functions.balanceOf(addresses["treasury"]).call() == 1000 * WEI
     assert token.functions.balanceOf(addresses["attacker"]).call() == 0
-    state = {"chain_id": 31337, "genesis_hash": genesis, "token_contract": receipt.contractAddress,
+    state = {"chain_id": 31337, "genesis_hash": genesis, "chain_execution_id": str(uuid.uuid4()), "token_contract": receipt.contractAddress,
              "deployer": addresses["deployer"], "treasury": addresses["treasury"],
              "attacker": addresses["attacker"], "beneficiary": Account.create().address,
              "deployment_tx": w3.to_hex(tx_hash),

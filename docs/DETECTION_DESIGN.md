@@ -1,5 +1,13 @@
 # Detection Design
 
+## CP3 구현 (2026-11-26)
+
+`detector/collectors/live.py`는 전용 kind의 Metadata 감사 기록, wallet Pod의 읽기 전용 SQLite 승인행, Anvil Receipt와 DemoToken Transfer를 수집한다. `evaluation/collect.py`는 다음 reset 전에 UUID 경로 `.runtime/episodes/<episode_id>/events.jsonl`에 기록한다. 정답은 별도 `.runtime/ground_truth/<episode_id>.json`에 있고 탐지기는 이를 열지 않는다. 사건 JSONL에는 `schema_version`, `event_id`, `source`, `event_time`, `observed_at`, `ingested_at`, `chain_execution_id`, `episode_id`, `collection_status`와 공개 가능한 소스별 필드가 있다. 승인 DB에는 실행 ID가 없으므로 PVC 초기화 후 같은 실행에서 수집할 때 부착한다. 이전 CP1/CP2 `chain_run_id`는 제네시스 해시라는 과거 의미를 유지한다. 새 `chain_execution_id`는 reset 때마다 UUID다.
+
+K01은 `web-sa`의 보호 Secret 접근 403/200을, K02는 같은 SA의 wallet Secret/ConfigMap 요청 60초 내 5건을 탐지한다. 관리 `kubectl exec`와 관리자 Secret 조회는 K01이 아니다. B01은 Treasury 출발 성공 Receipt/Transfer에 대해 실행 UUID, chainId, 계약, 정확한 txHash, Treasury, 수신자, 금액, `confirmed` 승인이 30초 내 존재하는지 일괄 비교한다. `signed`, `broadcast`, `needs_reconciliation`은 확정 승인이 아니다. X01은 같은 실행·에피소드·Treasury에서 성공한 K01 다음 10분 이내의 B01만 연결한다. 두 창 모두 `event_time`을 사용한다. `observed_at`/`ingested_at`은 수집 순서 근거이며 실시간 탐지 지연 측정값이 아니다. 승인 수집 지연은 일괄 분석 시 모든 수집원이 완전해야 처리할 수 있다.
+
+B0는 Falco k8saudit의 공개 Secret GET 규칙을 참고해 **자체 재구현**한 K01/K02이며 Falco를 실행하지 않았다. B1은 B01, B2는 K01/K02/B01 단순 합집합, P는 동일 입력에서 X01을 더한다. 따라서 P와 B2의 에피소드 단위 이진 지표는 같을 수 있다. [Falco 공개 k8saudit 규칙](https://github.com/falcosecurity/plugins/blob/main/plugins/k8saudit/rules/k8s_audit_rules.yaml), [Kubernetes 감사 정책](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/)을 참고했다.
+
 ## 입력 스키마
 
 - Kubernetes: `timestamp`, `auditID`, `stage`, `user.username`, `verb`, `objectRef.namespace/resource/name/subresource`, `responseStatus.code`. `auditID`와 최종 stage로 중복 제거. 본문 저장 금지.

@@ -52,3 +52,9 @@ Foundry 컨테이너에 `anvil --version`을 전달했을 때 이미지 entrypoi
 - A3/A4의 transaction hash는 같았지만 genesis hash 기반 `chain_run_id`는 달랐다. 탐지/평가 단계는 두 실행을 구별해야 한다. 비밀 제거 증거는 `results/cp2-attack.json`이다.
 - `make check`: pytest 7개 및 Shell/Python/Ruff/설정 PASS. `make test-chain`: 공격 후 Treasury 900/Attacker 100을 읽고 총 공급량과 배포 receipt 검증 PASS. 알려진 로컬 테스트 키·관리자 토큰의 감사 및 workload 로그 노출 검사 PASS. 마지막에 취약 RoleBinding/Role을 제거했고 `web-sa`의 wallet Secret 조회 권한은 다시 거부 상태다.
 - CP2 구현 Commit `513b2674981a30b7e6b3a9cde7380f338deb58c3` Push 후 원격 `main` SHA 일치, private 개인 계정 저장소 확인. GitHub Actions의 정적/Python/Forge/추적 파일 비밀 검사 PASS. Kubernetes 통합 실험은 로컬에서 수행했으며 CI에 포함하지 않는다.
+
+## CP3 추가 관찰 (2026-11-26 UTC)
+
+- 전용 `kind-kubechainguard`에서 N2/A1~A4를 새 체인과 승인 PVC로 각각 재실행했다. 정상 N2의 감사/승인/Transfer 15/1/1건에서 무경보, A1 10/0/0에서 K01, A2 18/0/0에서 K01, A3 15/0/1에서 B01, A4 21/0/1에서 K01+B01+X01. 에피소드 UUID, 체인 UUID, 비밀 없는 요약은 `results/cp3-integration.json`; 정규화 원본과 정답은 별도 `.runtime` 경로에 보관한다.
+- 첫 통합 실행에서는 Python 모듈 경로로 수집이 실패했고 다음 reset이 시작되던 제어 오류를 발견했다. 이후 실패 시 즉시 종료하도록 변경했다. 두 번째 실행의 N2에서 HexBytes와 Wallet의 `0x` 해시 표기가 달라 B01 오탐이 발생했고, 정규화 후 전체 CP3를 재실행했다. 실패한 실행은 최종 PASS 집계에 넣지 않았다.
+- Falco 엔진은 설치/실행하지 않았다. 공개 k8saudit Secret 접근 규칙을 참고한 자체 B0 규칙이다. 일괄 수집과 판단만 실측했으며 실시간 탐지 지연은 미측정이다.

@@ -39,3 +39,7 @@ make test-attack
 스크립트는 프로젝트의 `.runtime/kubeconfig`만 사용한다. 별도의 기존 클러스터는 건드리지 않는다. 삭제가 필요하면 소유권과 이름을 직접 확인한 후 별도로 수행한다. 실제 키와 실험 원본 로그는 Git에 포함하지 않는다.
 
 다음 구현 지시: [docs/NEXT_CODEX_PROMPT.md](docs/NEXT_CODEX_PROMPT.md).
+
+## CP3 탐지 및 CP4 평가 명령
+
+`make test-detector`는 정규화 이벤트 규칙 단위 테스트를, `make test-detection-integration`은 전용 클러스터에서 N2/A1~A4를 **새로 실행**한다. `make evaluate-smoke`는 N1~N6/A1~A6을 각 한 번 새로 실행하며, `make evaluate`는 같은 12종을 각 3회 **추가로 새로 실행**한다. 각 명령은 이 프로젝트의 Anvil과 승인 DB를 에피소드마다 초기화하므로 이전 체인 상태가 사라진다. `make report`는 저장된 `results/cp4-evaluation.json`을 다시 계산하며 새 에피소드를 실행하지 않는다. 원본 이벤트와 정답은 `.runtime`에 분리 저장된다.
