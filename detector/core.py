@@ -22,7 +22,16 @@ def detect(events: list[dict], *, complete: bool = True) -> dict[str, list[dict]
             audit_ids.add(key)
             audits.append(e)
     approvals = [e for e in events if e.get("kind") == "approval"]
-    transfers = [e for e in events if e.get("kind") == "transfer" and e.get("transaction_status") == 1]
+    transfers = []
+    transfer_ids = set()
+    for e in events:
+        if e.get("kind") != "transfer" or e.get("transaction_status") != 1:
+            continue
+        key = (e["episode_id"], e["chain_execution_id"], e.get("transaction_hash"),
+               e.get("block_hash"), e.get("log_index"))
+        if key not in transfer_ids:
+            transfer_ids.add(key)
+            transfers.append(e)
     seen = set()
     secret_success = []
     for e in audits:
@@ -53,7 +62,9 @@ def detect(events: list[dict], *, complete: bool = True) -> dict[str, list[dict]
             if len(within) >= 5:
                 alerts["K02"].append({"rule": "K02", "episode_id": episode,
                                         "chain_execution_id": run, "event_time": e["event_time"],
-                                        "user": user, "count": len(within)})
+                                        "user": user, "count": len(within),
+                                        "denied_count": sum(x.get("http_status") == 403 for x in within),
+                                        "resource_types": sorted({x.get("resource") for x in within})})
                 break
     unauthorized = []
     for t in transfers:

@@ -58,3 +58,9 @@ Foundry 컨테이너에 `anvil --version`을 전달했을 때 이미지 entrypoi
 - 전용 `kind-kubechainguard`에서 N2/A1~A4를 새 체인과 승인 PVC로 각각 재실행했다. 정상 N2의 감사/승인/Transfer 15/1/1건에서 무경보, A1 10/0/0에서 K01, A2 18/0/0에서 K01, A3 15/0/1에서 B01, A4 21/0/1에서 K01+B01+X01. 에피소드 UUID, 체인 UUID, 비밀 없는 요약은 `results/cp3-integration.json`; 정규화 원본과 정답은 별도 `.runtime` 경로에 보관한다.
 - 첫 통합 실행에서는 Python 모듈 경로로 수집이 실패했고 다음 reset이 시작되던 제어 오류를 발견했다. 이후 실패 시 즉시 종료하도록 변경했다. 두 번째 실행의 N2에서 HexBytes와 Wallet의 `0x` 해시 표기가 달라 B01 오탐이 발생했고, 정규화 후 전체 CP3를 재실행했다. 실패한 실행은 최종 PASS 집계에 넣지 않았다.
 - Falco 엔진은 설치/실행하지 않았다. 공개 k8saudit Secret 접근 규칙을 참고한 자체 B0 규칙이다. 일괄 수집과 판단만 실측했으며 실시간 탐지 지연은 미측정이다.
+
+## CP4 추가 관찰 (2026-11-26 UTC)
+
+- 전용 클러스터에서 12개 시나리오 각각 5회 새 체인·승인 PVC로 실행, 60/60 VALID. 각 실행의 사전 Treasury 1,000/Attacker 0 TEST, 배포 receipt 성공, 고유 체인 UUID와 에피소드 UUID를 확인했다. 관측 이벤트에 정답 필드·Secret 본문·인증값이 없고 현재 규칙 재계산과 저장 경보가 60/60 일치했다.
+- N6 승인 수집은 체인 수집 뒤 실제 2.139~2.157초 지연(5회), B01 오탐 0. 초기 개발 Smoke에서 블록 초 단위 시각으로 A4 X01 한 번 미탐; 1초 정밀도 허용 뒤 별도 60회 새 평가를 완료했다. 개발 결과는 `results/cp4-development.json`으로 분리.
+- 최종 confusion matrix와 FP/FN 및 규칙별 결과는 `docs/CP4_EVALUATION.md`와 `results/cp4-summary.json`. `make check` pytest 26개, Forge 4개, 알려진 로컬 비밀의 감사/workload 로그 노출 검사 PASS. 실시간 탐지 지연과 넓은 환경 일반화는 검증하지 않았다.

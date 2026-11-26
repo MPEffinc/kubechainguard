@@ -6,7 +6,11 @@
 
 K01은 `web-sa`의 보호 Secret 접근 403/200을, K02는 같은 SA의 wallet Secret/ConfigMap 요청 60초 내 5건을 탐지한다. 관리 `kubectl exec`와 관리자 Secret 조회는 K01이 아니다. B01은 Treasury 출발 성공 Receipt/Transfer에 대해 실행 UUID, chainId, 계약, 정확한 txHash, Treasury, 수신자, 금액, `confirmed` 승인이 30초 내 존재하는지 일괄 비교한다. `signed`, `broadcast`, `needs_reconciliation`은 확정 승인이 아니다. X01은 같은 실행·에피소드·Treasury에서 성공한 K01 다음 10분 이내의 B01만 연결한다. 두 창 모두 `event_time`을 사용한다. `observed_at`/`ingested_at`은 수집 순서 근거이며 실시간 탐지 지연 측정값이 아니다. 승인 수집 지연은 일괄 분석 시 모든 수집원이 완전해야 처리할 수 있다.
 
+B01은 승인 `event_time`과 블록 `event_time`의 차이가 30초 이내이고, 승인 수집이 체인 수집보다 늦으면 그 `observed_at` 차이도 30초 이내인 경우만 일치로 인정한다. 승인 수집이 먼저였다면 음수 차이는 허용한다. 이는 저장된 배치를 분석하는 일치 기준이며 30초 동안 실시간 경보를 보류한 구현은 아니다.
+
 B0는 Falco k8saudit의 공개 Secret GET 규칙을 참고해 **자체 재구현**한 K01/K02이며 Falco를 실행하지 않았다. B1은 B01, B2는 K01/K02/B01 단순 합집합, P는 동일 입력에서 X01을 더한다. 따라서 P와 B2의 에피소드 단위 이진 지표는 같을 수 있다. [Falco 공개 k8saudit 규칙](https://github.com/falcosecurity/plugins/blob/main/plugins/k8saudit/rules/k8s_audit_rules.yaml), [Kubernetes 감사 정책](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/)을 참고했다.
+
+CP4 개발 Smoke에서 A4의 Secret 감사 시각이 `07:48:15.290263Z`, 해당 Anvil 블록 시각이 `07:48:15Z`로 기록되어 실제 호출 순서와 표기 순서가 0.29초 어긋났다. X01은 블록의 초 단위 정밀도만큼 최대 1초 역전을 허용한다. 이 수정 뒤 규칙을 고정하고 새 Smoke 및 반복 평가를 수행한다. 원래 개발 실행은 `results/cp4-development.json`으로 보존한다.
 
 ## 입력 스키마
 

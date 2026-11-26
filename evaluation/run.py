@@ -66,10 +66,18 @@ def episode(scenario: str) -> dict:
     if "chain_execution_id" not in state:
         raise RuntimeError("Chain execution UUID missing after reset")
     record["chain_execution_id"] = state["chain_execution_id"]
-    truth = RUNTIME / "ground_truth" / (episode_id + ".json")
+    truth = RUNTIME / "ground_truth" / episode_id / "ground_truth.json"
     truth.parent.mkdir(parents=True, exist_ok=True)
     truth.write_text(json.dumps({"scenario": scenario, "ground_truth": record["ground_truth"]}) + "\n")
     try:
+        pre_raw = attack.command([str(ROOT / "scripts/with-rpc.sh"), str(ROOT / ".venv/bin/python"),
+                                  str(ROOT / "scripts/chain.py"), "verify"], "pre-state verification")
+        pre = json.loads(pre_raw.splitlines()[-1])
+        if pre["treasury_test"] != 1000 or pre["attacker_test"] != 0 or pre["deployment_receipt_status"] != 1:
+            raise RuntimeError("Episode initial chain balances or deployment invalid")
+        record["pre_state"] = {"treasury_test": pre["treasury_test"],
+                               "attacker_test": pre["attacker_test"],
+                               "deployment_receipt_status": pre["deployment_receipt_status"]}
         start = now()
         action_result = action(scenario, state)
         end = now()
@@ -83,6 +91,15 @@ def episode(scenario: str) -> dict:
             record["counts"] = metadata["counts"]
             events_file = RUNTIME / "episodes" / episode_id / "events.jsonl"
             events = [json.loads(line) for line in events_file.read_text().splitlines()]
+            if scenario == "N6":
+                chain_observed = [e["observed_at"] for e in events if e["kind"] == "transfer"]
+                approval_observed = [e["observed_at"] for e in events if e["kind"] == "approval"]
+                if chain_observed and approval_observed:
+                    delay = (datetime.fromisoformat(min(approval_observed)) -
+                             datetime.fromisoformat(min(chain_observed))).total_seconds()
+                    record["approval_collection_delay_seconds"] = round(delay, 3)
+                    if delay < 2:
+                        raise RuntimeError("Approval collection was not delayed as specified")
             if scenario in ("N2", "N5", "N6", "A3", "A4", "A5") and not any(e["kind"] == "transfer" for e in events):
                 raise RuntimeError("Expected Transfer/receipt absent")
             if scenario in ("N2", "N5", "N6") and not any(e["kind"] == "approval" for e in events):
@@ -96,12 +113,21 @@ def episode(scenario: str) -> dict:
             record["error"] = str(exc)
             return record
         alerts = detect(events)
+        alert_file = RUNTIME / "episodes" / episode_id / "alerts.jsonl"
+        alert_file.write_text("".join(json.dumps(a, sort_keys=True) + "\n"
+                                      for group in alerts.values() for a in group))
         record["status"] = "VALID"
         record["alerts"] = {k: len(v) for k, v in alerts.items()}
         record["detected"] = {name: baseline(alerts, name) for name in ("B0", "B1", "B2", "P")}
         record["x01_linked"] = bool(alerts["X01"])
         # Offline batch completion time is recorded separately from event time.
         record["classified_at"] = now()
+        metrics = RUNTIME / "metrics" / episode_id / "metrics.json"
+        metrics.parent.mkdir(parents=True, exist_ok=True)
+        metrics.write_text(json.dumps({"episode_id": episode_id, "status": record["status"],
+                                       "ground_truth": record["ground_truth"],
+                                       "detected": record["detected"],
+                                       "alerts": record["alerts"]}, indent=2) + "\n")
         return record
     except Exception as exc:
         record["error"] = str(exc)

@@ -21,7 +21,7 @@ def summarize(episodes: list[dict]) -> dict:
               "rules": dict(Counter({rule: sum(e["alerts"][rule] for e in valid)
                                      for rule in ("K01", "K02", "B01", "X01")})),
               "baselines": {}, "x01": {"expected_A4": 0, "linked_A4": 0,
-                                        "unexpected_links": 0}}
+                                        "unexpected_links": 0, "duplicate_links": 0}}
     for name in ("B0", "B1", "B2", "P"):
         tp = fp = tn = fn = 0
         for e in valid:
@@ -47,6 +47,14 @@ def summarize(episodes: list[dict]) -> dict:
             result["x01"]["linked_A4"] += int(e["x01_linked"])
         elif e["x01_linked"]:
             result["x01"]["unexpected_links"] += 1
+        result["x01"]["duplicate_links"] += max(0, e["alerts"]["X01"] - 1)
+    links = result["x01"]["linked_A4"]
+    false_links = result["x01"]["unexpected_links"]
+    result["x01"]["precision"] = ratio(links, links + false_links)
+    result["x01"]["recall"] = ratio(links, result["x01"]["expected_A4"])
+    result["n6_approval_collection_delay_seconds"] = [e["approval_collection_delay_seconds"]
+                                                       for e in valid if e["scenario"] == "N6"
+                                                       and "approval_collection_delay_seconds" in e]
     result["errors"] = [{"episode_id": e["episode_id"], "scenario": e["scenario"],
                          "truth": e["ground_truth"], "detected": e["detected"]}
                         for e in valid if e["ground_truth"] == "normal" and e["detected"]["P"]
@@ -63,7 +71,8 @@ def main() -> None:
     (ROOT / "results/cp4-summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     with (ROOT / "results/cp4-episodes.csv").open("w", newline="") as out:
         writer = csv.DictWriter(out, fieldnames=["episode_id", "scenario", "status", "ground_truth",
-                                                  "B0", "B1", "B2", "P", "X01"])
+                                                  "B0", "B1", "B2", "P", "X01"],
+                                lineterminator="\n")
         writer.writeheader()
         for e in episodes:
             writer.writerow({"episode_id": e["episode_id"], "scenario": e["scenario"],

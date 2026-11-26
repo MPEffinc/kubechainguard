@@ -15,9 +15,12 @@ def approval_matches(transfer: dict, approval: dict, grace: int = 30) -> bool:
               "transaction_hash", "treasury_address", "recipient", "amount")
     if any(str(transfer.get(field)).lower() != str(approval.get(field)).lower() for field in fields):
         return False
-    # The approval may be ingested after the chain event, but must have been
-    # recorded before or shortly after the transfer's block time.
-    return seconds(transfer["event_time"], approval["event_time"]) <= grace
+    # The approval must describe the same transaction time and, if collected
+    # after the chain event, arrive within the collection grace window.
+    event_gap = seconds(transfer["event_time"], approval["event_time"])
+    observed_gap = (datetime.fromisoformat(approval["observed_at"].replace("Z", "+00:00")) -
+                    datetime.fromisoformat(transfer["observed_at"].replace("Z", "+00:00"))).total_seconds()
+    return event_gap <= grace and observed_gap <= grace
 
 
 def linkable(secret: dict, transfer: dict, window: int = 600) -> bool:
@@ -30,4 +33,6 @@ def linkable(secret: dict, transfer: dict, window: int = 600) -> bool:
             secret.get("resource") == "secrets" and
             secret.get("namespace") == "wallet" and
             secret.get("name") == "treasury-key" and
-            0 <= (transfer_time - secret_time).total_seconds() <= window)
+            # Anvil block timestamps have whole-second precision while audit
+            # timestamps carry microseconds. Allow only this rounding slack.
+            -1 <= (transfer_time - secret_time).total_seconds() <= window)

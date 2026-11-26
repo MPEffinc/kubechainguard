@@ -43,3 +43,5 @@ make test-attack
 ## CP3 탐지 및 CP4 평가 명령
 
 `make test-detector`는 정규화 이벤트 규칙 단위 테스트를, `make test-detection-integration`은 전용 클러스터에서 N2/A1~A4를 **새로 실행**한다. `make evaluate-smoke`는 N1~N6/A1~A6을 각 한 번 새로 실행하며, `make evaluate`는 같은 12종을 각 3회 **추가로 새로 실행**한다. 각 명령은 이 프로젝트의 Anvil과 승인 DB를 에피소드마다 초기화하므로 이전 체인 상태가 사라진다. `make report`는 저장된 `results/cp4-evaluation.json`을 다시 계산하며 새 에피소드를 실행하지 않는다. 원본 이벤트와 정답은 `.runtime`에 분리 저장된다.
+
+CP4에서는 12종을 각 5회, 총 60회 새로 실행했다. 60/60 VALID였고 B0/B1/B2/P의 혼동행렬과 X01 연결 분석은 [CP4 실험 보고서](docs/CP4_EVALUATION.md)를 참조한다. 결과는 오프라인 일괄 분석이며 실시간 경보 지연은 측정하지 않았다.

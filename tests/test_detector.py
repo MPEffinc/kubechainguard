@@ -88,7 +88,8 @@ def test_mismatched_approval(field, value):
 
 
 def test_approval_grace():
-    assert not detect([transfer(), approval(event_time=stamp(29), observed_at=stamp(40))])["B01"]
+    assert not detect([transfer(), approval(event_time=stamp(29), observed_at=stamp(29))])["B01"]
+    assert detect([transfer(), approval(event_time=stamp(29), observed_at=stamp(31))])["B01"]
     assert detect([transfer(), approval(event_time=stamp(31))])["B01"]
 
 
@@ -96,6 +97,12 @@ def test_a4_link():
     alerts = detect([secret(200), transfer(event_time=stamp(10))])
     assert all(alerts[r] for r in ("K01", "B01", "X01"))
     assert baseline(alerts, "B2") == baseline(alerts, "P")
+
+
+def test_block_timestamp_second_precision():
+    s = secret(200, event_time=stamp(10.25))
+    t = transfer(event_time=stamp(10))
+    assert detect([s, t])["X01"]
 
 
 def test_direct_transfer_no_link():
