@@ -1,6 +1,6 @@
 # Next Codex Session — Phase 7~8 / CP5 Defense and Final Deliverables
 
-Deadline: **2026-11-29 KST**. Project `/home/cclab/kubechainguard`, private personal repository `https://github.com/MPEffinc/kubechainguard`. CP0~CP3 are complete; CP4 ran N1~N6/A1~A6 each five times, 60/60 VALID, with metrics in `docs/CP4_EVALUATION.md` and `results/cp4-summary.json`. Before work, verify `git status`, branch, HEAD/remote SHA, GitHub Actions and dedicated context `KUBECONFIG=.runtime/kubeconfig` / `kind-kubechainguard`. Read `docs/PROGRESS.md`, `docs/ENVIRONMENT_AUDIT.md`, `docs/DECISIONS.md`, `docs/THREAT_MODEL.md`, `docs/DETECTION_DESIGN.md`, `docs/CP4_EVALUATION.md`, `docs/EXPERIMENT_MATRIX.md`. Preserve `sregym-lab` and every other repository.
+Deadline: **2026-11-29 KST**. Project `/home/cclab/kubechainguard`, private personal repository `https://github.com/MPEffinc/kubechainguard`. CP0~CP4 are complete; CP4 implementation Commit `293cf1a84cdee03e96a509306b341348642d6cc6` on `main` passed GitHub Actions. CP4 ran N1~N6/A1~A6 each five times, 60/60 VALID, with metrics in `docs/CP4_EVALUATION.md` and `results/cp4-summary.json`. Before work, verify `git status`, branch, HEAD/remote SHA, GitHub Actions and dedicated context `KUBECONFIG=.runtime/kubeconfig` / `kind-kubechainguard`. Read `docs/PROGRESS.md`, `docs/ENVIRONMENT_AUDIT.md`, `docs/DECISIONS.md`, `docs/THREAT_MODEL.md`, `docs/DETECTION_DESIGN.md`, `docs/CP4_EVALUATION.md`, `docs/EXPERIMENT_MATRIX.md`. Preserve `sregym-lab` and every other repository.
 
 ## Phase 7 — Defense validation
 

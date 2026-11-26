@@ -64,3 +64,4 @@ Foundry 컨테이너에 `anvil --version`을 전달했을 때 이미지 entrypoi
 - 전용 클러스터에서 12개 시나리오 각각 5회 새 체인·승인 PVC로 실행, 60/60 VALID. 각 실행의 사전 Treasury 1,000/Attacker 0 TEST, 배포 receipt 성공, 고유 체인 UUID와 에피소드 UUID를 확인했다. 관측 이벤트에 정답 필드·Secret 본문·인증값이 없고 현재 규칙 재계산과 저장 경보가 60/60 일치했다.
 - N6 승인 수집은 체인 수집 뒤 실제 2.139~2.157초 지연(5회), B01 오탐 0. 초기 개발 Smoke에서 블록 초 단위 시각으로 A4 X01 한 번 미탐; 1초 정밀도 허용 뒤 별도 60회 새 평가를 완료했다. 개발 결과는 `results/cp4-development.json`으로 분리.
 - 최종 confusion matrix와 FP/FN 및 규칙별 결과는 `docs/CP4_EVALUATION.md`와 `results/cp4-summary.json`. `make check` pytest 26개, Forge 4개, 알려진 로컬 비밀의 감사/workload 로그 노출 검사 PASS. 실시간 탐지 지연과 넓은 환경 일반화는 검증하지 않았다.
+- CP4 구현 Commit `293cf1a84cdee03e96a509306b341348642d6cc6`을 개인 계정 private 저장소 `main`에 Push해 원격 SHA 일치를 확인했다. GitHub Actions 정적/Python/Forge/추적 파일 비밀 검사도 PASS. 로컬 Kubernetes 통합 실험은 CI에서 재실행하지 않았다.
