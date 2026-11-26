@@ -15,12 +15,12 @@ kubectl -n "$NS" create secret generic audit-smoke --from-literal=probe=kcg-audi
 kubectl -n "$NS" get secret audit-smoke -o name >/dev/null
 kubectl -n "$NS" create configmap audit-smoke --from-literal=probe=ok >/dev/null
 kubectl -n "$NS" get configmap audit-smoke -o name >/dev/null
-python3 - "$LOG" "$NS" <<'PY'
+python3 - "$NS" <<'PY'
 import json
 import subprocess
 import sys
 import time
-_, ns = sys.argv[1], sys.argv[2]
+ns = sys.argv[1]
 for _ in range(30):
     data = subprocess.check_output(['docker', 'exec', 'kubechainguard-control-plane',
                                     'cat', '/var/log/kubernetes/kcg-audit/audit.log'], text=True)
@@ -41,4 +41,6 @@ for _ in range(30):
 else:
     raise SystemExit('Expected audit events not observed')
 PY
+kubectl delete namespace "$NS" --wait=true --timeout=60s >/dev/null
+trap - EXIT
 echo 'namespace create/delete and Kubernetes API: PASS'
