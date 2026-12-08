@@ -8,8 +8,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from web3 import Web3
+from services.kcg_logging import get_logger, safe
 
 ROOT = Path(__file__).resolve().parents[2]
+log = get_logger("collector")
 
 
 def now() -> str:
@@ -33,6 +35,7 @@ def envelope(kind: str, state: dict, episode_id: str, event_time: str) -> dict:
 
 
 def audit(state: dict, episode_id: str, start: str, end: str) -> list[dict]:
+    log.info("Kubernetes Audit collection started episode_id=%s start=%s end=%s", episode_id, start, end)
     raw = command(["docker", "exec", "kubechainguard-control-plane", "cat",
                    "/var/log/kubernetes/kcg-audit/audit.log"])
     low = datetime.fromisoformat(start)
@@ -64,10 +67,16 @@ def audit(state: dict, episode_id: str, start: str, end: str) -> list[dict]:
                      "subresource": ref.get("subresource"),
                      "http_status": (original.get("responseStatus") or {}).get("code")})
         items.append(item)
+        if (item["namespace"] == "wallet" and item["resource"] == "secrets" and
+                item["name"] == "treasury-key"):
+            log.info("Kubernetes Audit Secret event episode_id=%s audit_id=%s verb=%s http_status=%s user=%s",
+                     episode_id, item["audit_id"], item["verb"], item["http_status"], safe(item["user"] or ""))
+    log.info("Kubernetes Audit collection complete episode_id=%s events=%d", episode_id, len(items))
     return items
 
 
 def approvals(state: dict, episode_id: str) -> list[dict]:
+    log.info("Wallet approval collection started episode_id=%s", episode_id)
     code = ("import sqlite3,json; c=sqlite3.connect('file:/data/approvals.db?mode=ro',uri=True); "
             "c.row_factory=sqlite3.Row; print(json.dumps([dict(r) for r in "
             "c.execute('SELECT * FROM approvals')]))")
@@ -81,10 +90,14 @@ def approvals(state: dict, episode_id: str) -> list[dict]:
                      "transaction_hash", "treasury_address", "recipient", "amount",
                      "approval_status", "authorized_principal")})
         items.append(item)
+        log.info("Wallet approval observed episode_id=%s request_id=%s tx_hash=%s status=%s",
+                 episode_id, safe(item["request_id"]), item["transaction_hash"], item["approval_status"])
+    log.info("Wallet approval collection complete episode_id=%s rows=%d", episode_id, len(items))
     return items
 
 
 def transfers(state: dict, episode_id: str) -> list[dict]:
+    log.info("Anvil Transfer collection started episode_id=%s chain_execution_id=%s", episode_id, state["chain_execution_id"])
     from scripts.services_abi import TOKEN_ABI
     w3 = Web3(Web3.HTTPProvider(os.environ.get("KCG_RPC_URL", "http://127.0.0.1:18545"),
                                request_kwargs={"timeout": 20}))
@@ -94,21 +107,24 @@ def transfers(state: dict, episode_id: str) -> list[dict]:
         raise RuntimeError("Chain reset during collection")
     token = w3.eth.contract(address=state["token_contract"], abi=TOKEN_ABI)
     items = []
-    for log in token.events.Transfer().get_logs(from_block=1, to_block="latest"):
-        tx_hash = w3.to_hex(log["transactionHash"])
+    for chain_log in token.events.Transfer().get_logs(from_block=1, to_block="latest"):
+        tx_hash = w3.to_hex(chain_log["transactionHash"])
         receipt = w3.eth.get_transaction_receipt(tx_hash)
-        if receipt.status != 1 or log["args"]["from"].lower() != state["treasury"].lower():
+        if receipt.status != 1 or chain_log["args"]["from"].lower() != state["treasury"].lower():
             continue
-        block = w3.eth.get_block(log["blockNumber"])
+        block = w3.eth.get_block(chain_log["blockNumber"])
         item = envelope("transfer", state, episode_id,
                         datetime.fromtimestamp(block["timestamp"], timezone.utc).isoformat())
         item.update({"transaction_hash": tx_hash, "token_contract": state["token_contract"],
                      "treasury_address": state["treasury"],
-                     "from_address": log["args"]["from"], "recipient": log["args"]["to"],
-                     "to_address": log["args"]["to"],
-                     "amount": str(log["args"]["value"]),
-                     "amount_base_units": str(log["args"]["value"]), "transaction_status": receipt.status,
-                     "block_number": log["blockNumber"], "block_hash": w3.to_hex(log["blockHash"]),
-                     "log_index": log["logIndex"]})
+                     "from_address": chain_log["args"]["from"], "recipient": chain_log["args"]["to"],
+                     "to_address": chain_log["args"]["to"],
+                     "amount": str(chain_log["args"]["value"]),
+                     "amount_base_units": str(chain_log["args"]["value"]), "transaction_status": receipt.status,
+                     "block_number": chain_log["blockNumber"], "block_hash": w3.to_hex(chain_log["blockHash"]),
+                     "log_index": chain_log["logIndex"]})
         items.append(item)
+        log.info("Anvil Transfer observed episode_id=%s tx_hash=%s receipt_status=%d block=%d amount_base_units=%s",
+                 episode_id, tx_hash, receipt.status, chain_log["blockNumber"], item["amount"])
+    log.info("Anvil Transfer collection complete episode_id=%s events=%d", episode_id, len(items))
     return items

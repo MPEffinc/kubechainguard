@@ -4,12 +4,17 @@
 import json
 import os
 import subprocess
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "services"))
+from kcg_logging import get_logger  # noqa: E402
+
+log = get_logger("attack_runner")
 RUNTIME = ROOT / ".runtime"
 KUBECONFIG = str(RUNTIME / "kubeconfig")
 ENV = {**os.environ, "KUBECONFIG": KUBECONFIG,
@@ -23,6 +28,11 @@ def now() -> str:
 
 def command(args: list[str], label: str) -> str:
     result = subprocess.run(args, cwd=ROOT, env=ENV, capture_output=True, text=True, timeout=240)
+    # Only diagnostic lines emitted by our logger cross the subprocess boundary.
+    # kubectl and Python exception stderr are deliberately withheld.
+    for line in result.stderr.splitlines():
+        if line.startswith("KCG_LOG "):
+            print(line, file=sys.stderr, flush=True)
     if result.returncode:
         raise RuntimeError(f"{label} failed (exit {result.returncode}); output withheld to protect credentials")
     return result.stdout.strip()
@@ -35,11 +45,13 @@ def reset() -> dict:
 
 def grant() -> None:
     command(["kubectl", "apply", "-f", "infra/k8s/vulnerable-rbac.yaml"], "vulnerable RBAC apply")
+    log.info("web-sa Secret GET RoleBinding applied")
 
 
 def revoke() -> None:
     command(["kubectl", "-n", "wallet", "delete", "rolebinding", "web-secret-reader", "--ignore-not-found"], "RBAC revoke")
     command(["kubectl", "-n", "wallet", "delete", "role", "web-secret-reader", "--ignore-not-found"], "Role revoke")
+    log.info("web-sa Secret GET RoleBinding removed")
 
 
 def web_token(enabled: bool) -> None:
@@ -53,13 +65,17 @@ def web_token(enabled: bool) -> None:
                       "jsonpath={.spec.template.spec.automountServiceAccountToken}"], "web token state")
     if actual.lower() != str(enabled).lower():
         raise RuntimeError("Web token mode mismatch")
+    log.info("web Pod service-account token projection enabled=%s", enabled)
 
 
 def pod(mode: str, state: dict) -> dict:
     raw = command(["kubectl", "-n", "web", "exec", "deployment/dapp", "--", "python",
                    "/srv/attacks/pod_attack.py", mode, state["treasury"], state["attacker"]],
                   f"web Pod {mode}")
-    return json.loads(raw.splitlines()[-1])
+    result = json.loads(raw.splitlines()[-1])
+    log.info("web Pod action complete mode=%s secret_http_status=%d tx_hash=%s",
+             mode, result["secret_http_status"], result.get("transaction_hash", "none"))
+    return result
 
 
 def audit_events(start: str, end: str) -> list[dict]:
@@ -122,15 +138,20 @@ def approval_count(tx_hash: str) -> int:
     code = ("import sqlite3,sys; c=sqlite3.connect('/data/approvals.db'); "
             "print(c.execute('SELECT COUNT(*) FROM approvals WHERE transaction_hash=?', "
             "(sys.argv[1],)).fetchone()[0])")
-    return int(command(["kubectl", "-n", "wallet", "exec", "deployment/wallet", "--",
-                        "python", "-c", code, tx_hash], "approval count"))
+    count = int(command(["kubectl", "-n", "wallet", "exec", "deployment/wallet", "--",
+                         "python", "-c", code, tx_hash], "approval count"))
+    log.info("Wallet approval lookup tx_hash=%s count=%d", tx_hash, count)
+    return count
 
 
 def direct_host(state: dict) -> dict:
+    log.info("host direct transaction starting credential_source=preexposed_local_key kubernetes_api_used=false")
     raw = command([str(ROOT / "scripts/with-rpc.sh"), str(ROOT / ".venv/bin/python"),
                    str(ROOT / "attacks/transfer.py"), str(RUNTIME / "treasury.key"),
                    state["token_contract"], state["treasury"], state["attacker"]], "A3 direct transfer")
-    return json.loads(raw.splitlines()[-1])
+    result = json.loads(raw.splitlines()[-1])
+    log.info("host direct transaction complete tx_hash=%s receipt_status=%d", result["transaction_hash"], result["receipt_status"])
+    return result
 
 
 def main() -> None:

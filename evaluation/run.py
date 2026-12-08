@@ -9,9 +9,11 @@ from pathlib import Path
 
 from eth_account import Account
 from detector.core import baseline, detect
+from services.kcg_logging import get_logger
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = ROOT / ".runtime"
+log = get_logger("evaluation")
 spec = importlib.util.spec_from_file_location("attack_helpers", ROOT / "scripts/test-attack.py")
 attack = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(attack)
@@ -64,10 +66,12 @@ def episode(scenario: str) -> dict:
     record = {"episode_id": episode_id, "scenario": scenario,
               "ground_truth": "attack" if scenario.startswith("A") else "normal",
               "status": "EXECUTION_FAILED", "detected": {}}
+    log.info("episode started episode_id=%s scenario=%s", episode_id, scenario)
     state = attack.reset()
     if "chain_execution_id" not in state:
         raise RuntimeError("Chain execution UUID missing after reset")
     record["chain_execution_id"] = state["chain_execution_id"]
+    log.info("chain reset complete episode_id=%s chain_execution_id=%s", episode_id, state["chain_execution_id"])
     truth = RUNTIME / "ground_truth" / episode_id / "ground_truth.json"
     truth.parent.mkdir(parents=True, exist_ok=True)
     truth.write_text(json.dumps({"scenario": scenario, "ground_truth": record["ground_truth"]}) + "\n")
@@ -84,6 +88,8 @@ def episode(scenario: str) -> dict:
         action_result = action(scenario, state)
         end = now()
         record["action"] = action_result
+        log.info("action complete episode_id=%s scenario=%s tx_hash=%s",
+                 episode_id, scenario, action_result.get("transaction_hash", "none"))
         try:
             cmd = [str(ROOT / "scripts/with-rpc.sh"), str(ROOT / ".venv/bin/python"),
                    "-m", "evaluation.collect", episode_id, start, end]
@@ -91,6 +97,8 @@ def episode(scenario: str) -> dict:
                 cmd.append("--delay-approval")
             metadata = json.loads(attack.command(cmd, "episode evidence collection").splitlines()[-1])
             record["counts"] = metadata["counts"]
+            log.info("evidence collected episode_id=%s audit=%d approval=%d transfer=%d",
+                     episode_id, *(metadata["counts"][k] for k in ("audit", "approval", "transfer")))
             events_file = RUNTIME / "episodes" / episode_id / "events.jsonl"
             events = [json.loads(line) for line in events_file.read_text().splitlines()]
             if scenario == "N6":
@@ -112,18 +120,22 @@ def episode(scenario: str) -> dict:
                 raise RuntimeError("Expected operator Secret audit absent")
         except Exception as exc:
             record["status"] = "COLLECTION_FAILED"
-            record["error"] = str(exc)
+            record["error"] = type(exc).__name__
+            log.error("collection failed episode_id=%s error_type=%s", episode_id, type(exc).__name__)
             return record
         alerts = detect(events)
         alert_file = RUNTIME / "episodes" / episode_id / "alerts.jsonl"
         alert_file.write_text("".join(json.dumps(a, sort_keys=True) + "\n"
                                       for group in alerts.values() for a in group))
+        log.info("alerts stored episode_id=%s path=%s", episode_id, alert_file)
         record["status"] = "VALID"
         record["alerts"] = {k: len(v) for k, v in alerts.items()}
         record["detected"] = {name: baseline(alerts, name) for name in ("B0", "B1", "B2", "P")}
         record["x01_linked"] = bool(alerts["X01"])
         # Offline batch completion time is recorded separately from event time.
         record["classified_at"] = now()
+        log.info("episode classified episode_id=%s status=VALID K01=%d K02=%d B01=%d X01=%d",
+                 episode_id, *(record["alerts"][k] for k in ("K01", "K02", "B01", "X01")))
         metrics = RUNTIME / "metrics" / episode_id / "metrics.json"
         metrics.parent.mkdir(parents=True, exist_ok=True)
         metrics.write_text(json.dumps({"episode_id": episode_id, "status": record["status"],
@@ -132,7 +144,8 @@ def episode(scenario: str) -> dict:
                                        "alerts": record["alerts"]}, indent=2) + "\n")
         return record
     except Exception as exc:
-        record["error"] = str(exc)
+        record["error"] = type(exc).__name__
+        log.error("episode failed episode_id=%s error_type=%s", episode_id, type(exc).__name__)
         return record
     finally:
         attack.revoke()

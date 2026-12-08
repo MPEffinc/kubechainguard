@@ -4,9 +4,11 @@ from collections import defaultdict
 from datetime import datetime
 
 from detector.correlation import approval_matches, linkable
+from services.kcg_logging import get_logger
 
 SUBJECT = "system:serviceaccount:web:web-sa"
 AUTHORIZED_SECRET_READERS = {"kubernetes-admin"}
+log = get_logger("detector")
 
 
 def protected_secret_request(event: dict) -> bool:
@@ -21,6 +23,7 @@ def protected_secret_request(event: dict) -> bool:
 def detect(events: list[dict], *, complete: bool = True) -> dict[str, list[dict]]:
     if not complete:
         raise ValueError("Incomplete collection cannot be classified")
+    log.info("offline classification started events=%d", len(events))
     alerts = {name: [] for name in ("K01", "K02", "B01", "X01")}
     audits = []
     audit_ids = set()
@@ -56,6 +59,8 @@ def detect(events: list[dict], *, complete: bool = True) -> dict[str, list[dict]
                                     "event_time": e["event_time"], "audit_id": e.get("audit_id"),
                                     "http_status": e.get("http_status"),
                                     "verb": e.get("verb"), "name": e.get("name")})
+            log.info("rule=K01 meaning=unapproved_protected_secret_request episode_id=%s audit_id=%s http_status=%s",
+                     e["episode_id"], e.get("audit_id"), e.get("http_status"))
             if e.get("http_status") == 200:
                 secret_success.append(e)
     groups = defaultdict(list)
@@ -75,6 +80,8 @@ def detect(events: list[dict], *, complete: bool = True) -> dict[str, list[dict]
                                         "user": user, "count": len(within),
                                         "denied_count": sum(x.get("http_status") == 403 for x in within),
                                         "resource_types": sorted({x.get("resource") for x in within})})
+                log.info("rule=K02 meaning=repeated_sensitive_resource_requests episode_id=%s count=%d denied_count=%d",
+                         episode, len(within), sum(x.get("http_status") == 403 for x in within))
                 break
     unauthorized = []
     for t in transfers:
@@ -85,6 +92,8 @@ def detect(events: list[dict], *, complete: bool = True) -> dict[str, list[dict]
                      "chain_execution_id": t["chain_execution_id"],
                      "event_time": t["event_time"], "transaction_hash": t["transaction_hash"]}
             alerts["B01"].append(alert)
+            log.info("rule=B01 meaning=successful_transfer_without_confirmed_approval episode_id=%s tx_hash=%s",
+                     t["episode_id"], t["transaction_hash"])
             unauthorized.append(t)
     for s in secret_success:
         for t in unauthorized:
@@ -94,6 +103,10 @@ def detect(events: list[dict], *, complete: bool = True) -> dict[str, list[dict]
                                         "event_time": t["event_time"],
                                         "audit_id": s.get("audit_id"),
                                         "transaction_hash": t["transaction_hash"]})
+                log.info("rule=X01 meaning=secret_access_linked_to_unapproved_transfer episode_id=%s audit_id=%s tx_hash=%s",
+                         s["episode_id"], s.get("audit_id"), t["transaction_hash"])
+    log.info("offline classification complete K01=%d K02=%d B01=%d X01=%d",
+             *(len(alerts[name]) for name in ("K01", "K02", "B01", "X01")))
     return alerts
 
 
