@@ -2,6 +2,8 @@
 
 발표 시간 5~7분을 기준으로 작성했다. 영상 파일은 아직 촬영하지 않았다. 아래의 카드는 기존 실제 실행에서 생성된 비밀 제거 [기록 자료](../presentation/recorded-demo.json)이며 화면에 **Recorded Demo**를 표시한다. 이는 현재 클러스터 명령을 다시 실행한 영상이 아니다.
 
+2026-12-08에 별도 격리 클러스터에서 재실행한 **실제 터미널·Wallet Pod 로그, Audit Metadata, 승인·체인 조회와 사후 경보**는 [실행 증거 인덱스](../evidence/runtime-logging-20261208/README.md)에 있다. 아래 `recorded-demo.json` 카드는 이전 CP4/CP5 결과를 사용하며, 새 재실행의 ID·결과와 혼합하지 않는다.
+
 | 순서 | 화면·자료 | 말할 핵심 | 예상 시간 |
 | --- | --- | --- | ---: |
 | 1 | [아키텍처](ARCHITECTURE.md), Anvil/Wallet/dApp 구성 | 전용 kind와 TEST 토큰, 승인 DB·Audit·Transfer의 역할 | 35초 |
